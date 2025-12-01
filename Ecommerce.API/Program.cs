@@ -5,7 +5,6 @@ using Ecommerce.Repositorios.Implementacion;
 using Ecommerce.Servicios.Implementacion;
 using Ecommerce.Utilidades;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 

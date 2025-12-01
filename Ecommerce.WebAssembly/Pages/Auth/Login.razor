@@ -1,0 +1,90 @@
+﻿@page "/login"
+@layout LoginLayout
+
+@using Ecommerce.DTO
+@using Ecommerce.WebAssembly.Extensiones
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@inject NavigationManager navManager
+@inject IUsuarioServicio usuarioServicio
+@inject SweetAlertService Swal
+@inject AuthenticationStateProvider autenticacionProvider
+
+<div class="row justify-content-center mt-5">
+    <div class="col-xl-5 col-lg-6 col-md-8 col-sm-10">
+        <div class="card shadow">
+            <div class="card-header text-center bg-primary text-white">
+                <h3 class="mb-0">Iniciar Sesión</h3>
+            </div>
+            <div class="card-body p-4">
+
+                @*
+                // 1. EditForm: Contenedor para el formulario y la validación.
+                *@
+                <EditForm Model="@login" OnValidSubmit="IniciarSesion">
+                    <DataAnnotationsValidator />
+                    <div class="mb-3">
+                        <label class="form-label">Correo</label>
+                        <InputText @bind-Value="login.Correo" class="form-control" placeholder="nombre@ejemplo.com" />
+                        <ValidationMessage For="@(() => login.Correo)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <InputText @bind-Value="login.Clave" type="password" class="form-control" placeholder="Ingresa tu contraseña" />
+                        <ValidationMessage For="@(() => login.Clave)" class="text-danger" />
+                    </div>
+
+                    @* Muestra el indicador de carga si isLoading es true *@
+                    @if (isLoading)
+                    {
+                        <button type="submit" class="btn btn-primary w-100" disabled>
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            Iniciando...
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-primary w-100">Iniciar Sesión</button>
+                    }
+                </EditForm>
+            </div>
+            <div class="card-footer text-center">
+                <p class="mb-0">¿No tienes cuenta? <a href="/registrarse">Regístrate aquí</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginDTO login = new LoginDTO();
+    private bool isLoading = false;
+
+    // Asegúrate de que IUsuarioServicio y AuthenticationStateProvider están inyectados y son correctos.
+
+    private async Task IniciarSesion()
+    {
+        isLoading = true;
+
+        var response = await usuarioServicio.Autorizacion(login);
+
+        if (response.EsCorrecto && response.Resultado != null)
+        {
+            // Éxito:
+            // 1. Actualiza el estado de autenticación (guarda en LocalStorage)
+            var authExtension = (AutenticacionExtension)autenticacionProvider;
+            await authExtension.ActualizarEstadoAutenticacion(response.Resultado);
+
+            // 2. Redirige al inicio o a una página de destino
+            navManager.NavigateTo("/", true); // 'true' fuerza la recarga, asegurando que el estado del usuario se aplique
+
+        }
+        else
+        {
+            // Fallo: Muestra el mensaje de error
+            await Swal.FireAsync("Error de autenticación", response.Mensaje, SweetAlertIcon.Error);
+        }
+
+        isLoading = false;
+    }
+}

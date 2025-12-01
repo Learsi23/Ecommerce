@@ -1,0 +1,90 @@
+﻿@page "/registrarse"
+@layout LoginLayout
+ 
+@using Ecommerce.DTO
+@using Microsoft.AspNetCore.Components.Forms
+@inject NavigationManager navManager
+@inject IUsuarioServicio usuarioServicio
+@inject SweetAlertService Swal
+
+
+
+<div class="row justify-content-center mt-5">
+    <div class="col-xl-5 col-lg-6 col-md-8 col-sm-10">
+        <div class="card shadow">
+            <div class="card-header text-center bg-success text-white">
+                <h3 class="mb-0">Crear Cuenta</h3>
+            </div>
+            <div class="card-body p-4">
+
+                <EditForm Model="@usuario" OnValidSubmit="Registrarse">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombre Completo</label>
+                        <InputText @bind-Value="usuario.NombreCompleto" class="form-control" placeholder="Ingresa tu nombre" />
+                        <ValidationMessage For="@(() => usuario.NombreCompleto)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Correo</label>
+                        <InputText @bind-Value="usuario.Correo" class="form-control" placeholder="nombre@ejemplo.com" />
+                        <ValidationMessage For="@(() => usuario.Correo)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <InputText @bind-Value="usuario.Clave" type="password" class="form-control" placeholder="Crea una contraseña" />
+                        <ValidationMessage For="@(() => usuario.Clave)" class="text-danger" />
+                    </div>
+
+                    @* Muestra el indicador de carga si isLoading es true *@
+                    @if (isLoading)
+                    {
+                        <button type="submit" class="btn btn-success w-100" disabled>
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            Registrando...
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-success w-100">Registrarse</button>
+                    }
+                </EditForm>
+            </div>
+            <div class="card-footer text-center">
+                <p class="mb-0">¿Ya tienes cuenta? <a href="/login">Inicia Sesión</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Inicializa un nuevo UsuarioDTO para el formulario
+    // Asegúrate de inicializar el rol por defecto si es necesario (ej: "Cliente")
+    private UsuarioDTO usuario = new UsuarioDTO() { Rol = "Cliente" };
+    private bool isLoading = false;
+
+    private async Task Registrarse()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        // Llama al método Crear de tu servicio para registrar al usuario
+        var response = await usuarioServicio.Crear(usuario);
+
+        if (response.EsCorrecto)
+        {
+            // Éxito: Muestra mensaje y redirige al login
+            await Swal.FireAsync("Registro Exitoso", "Tu cuenta ha sido creada. Inicia sesión ahora.", SweetAlertIcon.Success);
+            navManager.NavigateTo("/login");
+        }
+        else
+        {
+            // Fallo: Muestra el mensaje de error de la API
+            await Swal.FireAsync("Error de Registro", response.Mensaje, SweetAlertIcon.Error);
+        }
+
+        isLoading = false;
+    }
+}
